@@ -236,12 +236,22 @@ function pickVoice(){
   }catch(e){}
 }
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let lastUtt=null, speakTimer=null;
 function speak(text, rate){
   if(!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang='en-US'; u.rate = rate||0.85; if(voice) u.voice=voice;
-  speechSynthesis.speak(u);
+  const ss = window.speechSynthesis;
+  if(!voice) pickVoice();
+  const busy = ss.speaking || ss.pending;
+  if(busy) ss.cancel();
+  clearTimeout(speakTimer);
+  /* Chrome drops a speak() that comes right after cancel(), so wait a moment */
+  speakTimer = setTimeout(()=>{
+    try{ ss.resume(); }catch(e){}
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='en-US'; u.rate = rate||0.85; if(voice) u.voice=voice;
+    lastUtt = u;            /* keep a reference so Chrome doesn't drop it */
+    ss.speak(u);
+  }, busy ? 120 : 0);
 }
 function sayWord(w, slow){ speak(SAY_AS[w.main]||w.main, slow?0.55:0.85); }
 function spellOut(w){
@@ -277,7 +287,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
 
 /* ---------- LISTEN & SPELL ---------- */
 let round=[], idx=0, right=0, roundMiss=[], state='typing', peeked=false;
-function updateMiss(){ $('missCount').textContent = missed().length; $('missBtn').disabled = missed().length===0; }
+function updateMiss(){ $('missCount').textContent = missed().length; }
 function resetSpell(){ $('setup').classList.remove('hidden'); $('play').classList.add('hidden'); $('done').classList.add('hidden'); }
 function startRound(list){
   if(!list.length) return;
@@ -286,7 +296,10 @@ function startRound(list){
   showWord();
 }
 $('startBtn').onclick=()=>{ const n=+$('roundSize').value; const s=shuffle(pool()); startRound(n? s.slice(0,n): s); };
-$('missBtn').onclick=()=>startRound(shuffle(missed()));
+$('missBtn').onclick=()=>{
+  if(!missed().length){ alert('No missed words yet at this level. Press Start first — any word you miss will be saved here.'); return; }
+  startRound(shuffle(missed()));
+};
 $('againMissBtn').onclick=()=>startRound(shuffle(roundMiss));
 $('newRoundBtn').onclick=()=>{ resetSpell(); updateMiss(); };
 
@@ -296,7 +309,7 @@ function showWord(){
   $('bar').style.width = (idx/round.length*100)+'%';
   $('typeBox').value=''; $('typeBox').disabled=false; $('typeBox').placeholder='type the word here';
   $('fb').textContent=''; $('fb').className='feedback'; $('letters').innerHTML='';
-  $('checkBtn').classList.remove('hidden'); $('checkBtn').textContent='Check ✔';
+  $('checkBtn').classList.remove('hidden'); $('checkBtn').textContent='Check ✔'; $('peekBtn').disabled=false;
   $('nextBtn').classList.add('hidden');
   $('typeBox').focus();
   const w=round[idx]; setTimeout(()=>{ if(round[idx]===w && state==='typing') sayWord(w); },250);
@@ -322,7 +335,7 @@ function check(){
       $('fb').className='feedback no';
       showLetters(w.main, typed);
       if(w.forms.length>1) $('letters').innerHTML += `<div class="small">(also OK: ${w.forms.slice(1).join(', ')})</div>`;
-      state='fix'; $('typeBox').value=''; $('typeBox').placeholder='now type it correctly once';
+      state='fix'; $('peekBtn').disabled=true; $('typeBox').value=''; $('typeBox').placeholder='now type it correctly once';
       $('checkBtn').textContent='Check my fix ✔'; $('typeBox').focus();
       spellOut(w);
     }
@@ -332,7 +345,7 @@ function check(){
   }
 }
 function finishWord(){
-  state='done'; $('typeBox').disabled=true;
+  state='done'; $('peekBtn').disabled=true; $('typeBox').disabled=true;
   $('checkBtn').classList.add('hidden'); $('nextBtn').classList.remove('hidden'); $('nextBtn').focus();
 }
 function next(){
@@ -370,7 +383,7 @@ function showCard(){
 }
 $('sNext').onclick=()=>{ sIdx=(sIdx+1)%sDeck.length; showCard(); sayWord(sDeck[sIdx]); };
 $('sPrev').onclick=()=>{ sIdx=(sIdx-1+sDeck.length)%sDeck.length; showCard(); sayWord(sDeck[sIdx]); };
-$('sShuffle').onclick=()=>{ sDeck=shuffle(pool()); sIdx=0; showCard(); };
+$('sShuffle').onclick=()=>{ sDeck=shuffle(pool()); sIdx=0; showCard(); sayWord(sDeck[sIdx]); };
 $('sSay').onclick=()=>sayWord(sDeck[sIdx]);
 $('sSpell').onclick=()=>spellOut(sDeck[sIdx]);
 
