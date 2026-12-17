@@ -31,6 +31,20 @@
   button.big{font-size:22px;font-weight:bold;padding:14px 22px;border:none;border-radius:12px;cursor:pointer;background:var(--teal);color:#fff}
   button.big.amber{background:var(--amber)}
   button.big.ghost{background:#fff;color:var(--teal);border:3px solid var(--teal)}
+  button.big{transition:transform .08s, filter .15s, box-shadow .15s; box-shadow:0 3px 0 rgba(0,0,0,.18)}
+  button.big:hover:not(:disabled){filter:brightness(1.12)}
+  button.big:active:not(:disabled){transform:translateY(2px) scale(.97); box-shadow:none}
+  button.big.slow{background:var(--dteal);color:#fff}
+  button.big.peek{background:#5B4B8A;color:#fff}
+  button.big.speaking{background:var(--green) !important;color:#fff !important;border-color:var(--green) !important;
+       animation:pulse .9s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(46,125,50,.6)}50%{box-shadow:0 0 0 10px rgba(46,125,50,0)}}
+  .tab:active, .w:active, label.lv:active{transform:scale(.97)}
+  .w.speaking{border-color:var(--green);background:#E8F5E9}
+  .es{font-size:22px;color:var(--dteal);font-weight:bold;margin:2px 0 6px}
+  .w .esw{display:block;font-size:14px;color:var(--dteal);margin-top:3px}
+  .flash .es{font-family:Calibri,Carlito,Arial,sans-serif;font-size:26px;margin-top:10px}
+  .status{min-height:24px;font-size:18px;color:var(--green);font-weight:bold;margin:4px 0 8px}
   button.big:disabled{opacity:.45;cursor:default}
   select{font-size:19px;padding:8px;border-radius:8px}
   .progress{height:14px;background:#eee;border-radius:7px;overflow:hidden;margin:6px 0 14px}
@@ -105,9 +119,11 @@
       <div class="progress"><div id="bar"></div></div>
       <div class="row" style="justify-content:center;margin-bottom:14px">
         <button class="big" id="sayBtn">🔊 Hear it</button>
-        <button class="big ghost" id="slowBtn">🐢 Say it slowly</button>
-        <button class="big ghost" id="peekBtn">👀 Peek</button>
+        <button class="big slow" id="slowBtn">🐢 Say it slowly</button>
+        <button class="big peek" id="peekBtn">👀 Peek</button>
       </div>
+      <div class="es" id="esLine"></div>
+      <div class="status" id="status"></div>
       <input id="typeBox" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type the word here">
       <div class="feedback" id="fb"></div>
       <div class="letters" id="letters"></div>
@@ -136,8 +152,9 @@
       <div class="flash" id="sWord"></div>
       <div class="row" style="justify-content:center">
         <button class="big" id="sSay">🔊 Hear it</button>
-        <button class="big ghost" id="sSpell">🔤 Spell it for me</button>
+        <button class="big slow" id="sSpell">🔤 Spell it for me</button>
       </div>
+      <div class="status" id="sStatus"></div>
       <div class="row" style="justify-content:center;margin-top:16px">
         <button class="big ghost" id="sPrev">◀ Back</button>
         <button class="big ghost" id="sShuffle">🔀 Shuffle</button>
@@ -205,6 +222,7 @@ function build(list, lv){ return list.filter(Boolean).map(s=>{
   const forms = s.split('|').map(f=>f.replace(/_/g,' '));
   return {forms, main:forms[0], lv};
 });}
+const ES = {"ran": "corrió", "wind": "viento", "leg": "pierna", "dirt": "tierra; suciedad", "rod": "vara", "good": "bueno", "most": "la mayoría; lo más", "hurt": "herido; lastimar", "shy": "tímido", "bunny": "conejito", "down": "abajo", "steps": "escalones; pasos", "drink": "beber; bebida", "silly": "tonto; bobo", "sick": "enfermo", "path": "camino; sendero", "mist": "neblina", "stars": "estrellas", "truck": "camión", "fire": "fuego", "still": "todavía; quieto", "hello": "hola", "bush": "arbusto", "late": "tarde", "pump": "bomba (de aire o de agua)", "shell": "concha; caparazón", "yarn": "estambre", "wings": "alas", "sharp": "afilado", "easy": "fácil", "body": "cuerpo", "house": "casa", "rich": "rico", "shift": "turno; cambiar", "heart": "corazón", "tusk": "colmillo (de elefante)", "shoot": "disparar; brote", "seal": "foca; sello", "even": "incluso; parejo", "dive": "zambullirse; clavado", "claws": "garras", "crack": "grieta", "come": "venir", "fine": "bien; multa", "winter": "invierno", "apple": "manzana", "sound": "sonido", "mossy": "cubierto de musgo", "yellow": "amarillo", "shine": "brillar", "chips": "papitas", "beans": "frijoles", "mouth": "boca", "spray": "rociar; rocío", "year": "año", "truth": "verdad", "paper": "papel", "rabbit": "conejo", "feed": "alimentar", "tallest": "el más alto", "inside": "adentro", "frozen": "congelado", "speak": "hablar", "cliffs": "acantilados", "whale": "ballena", "market": "mercado", "flock": "bandada; rebaño", "crunch": "crujido; crujir", "lizard": "lagartija", "beware": "ten cuidado", "sparkle": "destello; brillar", "sweater": "suéter", "nurse": "enfermera", "wrong": "incorrecto", "hopped": "saltó", "money": "dinero", "cabin": "cabaña", "darkness": "oscuridad", "always": "siempre", "sprout": "brote", "carve": "tallar", "shadows": "sombras", "morning": "mañana", "alive": "vivo", "earth": "tierra; la Tierra", "friend": "amigo", "lovely": "encantador; precioso", "return": "regresar", "half": "mitad", "swift": "veloz", "grandfather": "abuelo", "footprints": "huellas", "fear": "miedo", "thirsty": "sediento", "peer": "compañero; mirar fijamente", "gentle": "suave; amable", "riddle": "adivinanza", "voice": "voz", "peach": "durazno", "pancakes": "panqueques; hotcakes", "illness": "enfermedad", "lead": "guiar; plomo", "groan": "gemido; quejarse", "sloth": "perezoso (animal); pereza", "knit": "tejer", "cloak": "capa", "parade": "desfile", "whistle": "silbato; silbar", "total": "total", "indoors": "bajo techo; adentro", "trouble": "problema", "relax": "relajarse", "finish": "terminar", "holiday": "día festivo", "safety": "seguridad", "stout": "robusto", "spiders": "arañas", "entire": "entero", "library": "biblioteca", "guide": "guía", "hospital": "hospital", "mustard": "mostaza", "company": "compañía; empresa", "ginger": "jengibre", "narrow": "angosto", "medium": "mediano", "pennies": "centavos", "hiking": "senderismo; caminata", "foolish": "tonto; insensato", "afraid": "asustado", "remember": "recordar", "result": "resultado", "charming": "encantador", "source": "fuente; origen", "pearls": "perlas", "tangy": "ácido; de sabor fuerte", "beasts": "bestias", "shivering": "temblando (de frío)", "barge": "barcaza", "grumpily": "de mal humor; refunfuñando", "smoothly": "suavemente", "cottage": "casita de campo", "humble": "humilde", "seventy": "setenta", "dangle": "colgar; balancearse", "distance": "distancia", "breeze": "brisa", "soared": "se elevó; voló alto", "frazzled": "agotado; nervioso", "bamboo": "bambú", "buttons": "botones", "cuddle": "abrazar; acurrucarse", "puffy": "hinchado; esponjoso", "tiptoed": "caminó de puntillas", "clever": "listo; ingenioso", "basement": "sótano", "burlap": "arpillera; tela de costal", "wetlands": "humedales", "invite": "invitar", "butterflies": "mariposas", "kelp": "alga marina grande (kelp)", "property": "propiedad", "carefully": "con cuidado", "sniffling": "sorbiendo la nariz", "beneath": "debajo de", "tractor": "tractor", "permit": "permiso; permitir", "awning": "toldo", "fickle": "inconstante; voluble", "relief": "alivio", "lunar": "lunar (de la Luna)", "boycotting": "boicoteando", "molten": "fundido", "elite": "élite", "woven": "tejido", "proclaim": "proclamar", "thimble": "dedal", "custody": "custodia", "granola": "granola", "warrior": "guerrero", "rigid": "rígido", "fierce": "feroz", "laughter": "risa", "salary": "salario; sueldo", "disappear": "desaparecer", "hurdler": "corredor de vallas", "lounge": "sala de estar; descansar", "jovial": "jovial; alegre", "inferior": "inferior", "December": "diciembre", "duration": "duración", "dictionary": "diccionario", "business": "negocio", "reinstate": "restituir; reintegrar", "examine": "examinar", "versus": "contra", "lullaby": "canción de cuna", "opposite": "opuesto; contrario", "tissues": "pañuelos desechables; tejidos", "marlin": "marlín (pez)", "Halloween": "Halloween; Noche de Brujas", "compliment": "cumplido; halago", "compromise": "acuerdo; ceder", "incident": "incidente", "Japanese": "japonés", "investment": "inversión", "bifocals": "lentes bifocales", "cutlery": "cubiertos", "chisel": "cincel", "fundraiser": "evento para recaudar fondos", "geologist": "geólogo", "bellowed": "gritó; bramó", "organism": "organismo", "quail": "codorniz", "atmosphere": "atmósfera; ambiente", "disappointment": "decepción", "truant": "alumno que falta a clases sin permiso", "pamphlet": "folleto", "helium": "helio", "suggested": "sugirió", "chimpanzees": "chimpancés", "desperate": "desesperado", "annoyance": "molestia", "interruption": "interrupción", "concentrate": "concentrarse", "piñata": "piñata", "territory": "territorio", "stragglers": "rezagados", "albino": "albino", "ridiculous": "ridículo", "monorail": "monorriel", "exploratory": "exploratorio", "indigo": "añil; índigo", "bratwurst": "salchicha alemana", "alphabetical": "alfabético", "integrity": "integridad", "Oregon": "Oregón (estado de EE. UU.)", "rebuttal": "refutación", "prejudice": "prejuicio", "solidarity": "solidaridad", "calico": "tela de algodón estampada; gato de tres colores", "sputnik": "Sputnik (satélite ruso)", "cartridge": "cartucho", "segregation": "segregación", "tortillas": "tortillas", "civilian": "civil (persona que no es militar)", "fertilizer": "fertilizante", "apprentice": "aprendiz", "synthetic": "sintético", "Caesar": "César", "glamorous": "glamoroso", "salamanders": "salamandras", "suspension": "suspensión", "sorceress": "hechicera", "fictitious": "ficticio", "convertible": "convertible; descapotable", "snarkiness": "sarcasmo; tono burlón", "singularity": "singularidad", "collateral": "garantía; colateral", "initiation": "iniciación", "mascara": "rímel", "battalion": "batallón", "precedent": "precedente", "materialize": "materializarse; aparecer", "magnesium": "magnesio", "perimeter": "perímetro", "haddock": "eglefino (pez)", "optometrist": "optometrista", "meticulous": "meticuloso", "cosmodrome": "cosmódromo (base de lanzamiento de cohetes)", "hypothermia": "hipotermia", "schnauzer": "schnauzer (raza de perro)", "megahertz": "megahercio", "regolith": "regolito (capa de polvo y roca suelta)", "arthritis": "artritis", "persnickety": "quisquilloso", "insurrection": "insurrección", "pheasants": "faisanes", "pentathletes": "pentatletas", "Senegal": "Senegal (país de África)", "fascism": "fascismo", "duende": "duende (encanto especial en el arte)", "predecessor": "predecesor", "Polaroid": "Polaroid (cámara de fotos instantáneas)", "reservoir": "embalse; depósito de agua", "matrilineal": "matrilineal (por la línea de la madre)", "conscious": "consciente", "arnica": "árnica", "carrion": "carroña", "glaucoma": "glaucoma", "piteously": "lastimosamente", "adrenaline": "adrenalina", "elliptical": "elíptico", "staccato": "staccato (notas cortas y separadas)", "iridium": "iridio", "romerillo": "romerillo (planta silvestre)", "cemetery": "cementerio", "dachshund": "perro salchicha", "rendezvous": "cita; punto de encuentro", "Aeolus": "Eolo (dios griego del viento)", "newt": "tritón", "thrummed": "tamborileó; zumbó", "censers": "incensarios", "lapels": "solapas", "generosity": "generosidad", "burnished": "pulido; bruñido", "embankment": "terraplén", "unrelenting": "implacable", "wallowing": "revolcándose", "imperial": "imperial", "mortar": "mortero", "arsonists": "incendiarios (personas que provocan incendios)", "mewling": "gimoteando; maullando", "generator": "generador", "persistent": "persistente", "authority": "autoridad", "panoramic": "panorámico", "Doberman": "dóberman (raza de perro)", "dominion": "dominio", "decisively": "decisivamente", "gauntlets": "guanteletes", "inanimate": "inanimado", "lemmings": "lemmings (roedores del Ártico)", "auditory": "auditivo", "appetizing": "apetitoso", "sentinels": "centinelas", "frequency": "frecuencia", "self-sufficient": "autosuficiente", "prospective": "posible; futuro", "subscription": "suscripción", "blithely": "alegremente; despreocupadamente", "conspicuous": "llamativo; muy visible", "preconception": "idea preconcebida", "procession": "procesión", "tenuous": "tenue; débil", "perpendicular": "perpendicular", "hemisphere": "hemisferio", "seminal": "fundamental; muy influyente", "saxophone": "saxofón", "torrential": "torrencial", "reluctance": "renuencia; falta de ganas", "consulate": "consulado", "canter": "medio galope", "sauntered": "paseó tranquilamente", "propeller": "hélice", "modish": "a la moda", "cuisine": "cocina (estilo de comida)", "juniper": "enebro", "settee": "sofá pequeño", "unconscious": "inconsciente", "influenza": "gripe; influenza", "palazzo": "palacio italiano", "finesse": "delicadeza; habilidad", "foliage": "follaje", "odorant": "odorante (sustancia que da olor)", "irrelevant": "irrelevante", "curriculum": "plan de estudios", "quizzically": "con curiosidad; con extrañeza", "diplomatically": "diplomáticamente", "enigmatic": "enigmático", "increments": "incrementos", "crocheted": "tejido a gancho (crochet)", "calibrate": "calibrar", "hypothesis": "hipótesis", "reassurance": "tranquilidad; consuelo", "apologetic": "arrepentido; que pide disculpas", "credenza": "aparador", "comprehensible": "comprensible", "protectorate": "protectorado", "Delaware": "Delaware (estado de EE. UU.)", "phenomenon": "fenómeno", "trenchant": "mordaz; tajante", "pulmonary": "pulmonar", "undulating": "ondulante", "alleviate": "aliviar", "despondent": "desanimado; abatido", "approximation": "aproximación", "phantasmal": "fantasmal", "legation": "legación (misión diplomática)", "echolocation": "ecolocalización", "glycerin": "glicerina", "brazier": "brasero", "diffidence": "timidez; falta de confianza", "conflagration": "gran incendio; conflagración", "alabaster": "alabastro", "arachnid": "arácnido", "butane": "butano", "thermotaxis": "termotaxis (movimiento hacia el calor o el frío)", "arugula": "arúgula", "pathologically": "patológicamente", "cataract": "catarata", "inaugurate": "inaugurar", "vibrometer": "vibrómetro", "affinities": "afinidades", "quiche": "quiche (tarta salada)", "bioluminescence": "bioluminiscencia", "mayonnaise": "mayonesa", "embodiment": "personificación; encarnación", "euphemism": "eufemismo", "chickadee": "carbonero (pájaro pequeño)", "sputum": "esputo", "porpoises": "marsopas", "acolyte": "acólito", "asymmetric": "asimétrico", "cerulean": "celeste; azul cielo", "psychological": "psicológico", "innocuous": "inofensivo", "sharpei": "shar pei (raza de perro)", "cul-de-sac": "calle sin salida", "assemblage": "conjunto; colección", "Tripoli": "Trípoli (capital de Libia)", "endothermy": "endotermia (producir su propio calor)", "electrolytes": "electrolitos", "leprosy": "lepra", "neurological": "neurológico", "éclair": "éclair (pastelito relleno)", "ototoxic": "ototóxico (que daña el oído)", "eureka": "¡eureka! (¡lo encontré!)", "mysticetes": "misticetos (ballenas con barbas)", "irascibility": "irascibilidad; mal genio", "Aphrodite": "Afrodita (diosa griega del amor)", "annelids": "anélidos (gusanos de anillos)", "Eritrea": "Eritrea (país de África)", "a cappella": "a capela (cantar sin instrumentos)", "bogong moth": "polilla bogong (de Australia)", "kerosene": "queroseno", "forsythia": "forsitia (arbusto de flores amarillas)", "Amharic": "amárico (idioma de Etiopía)", "yakuza": "yakuza (mafia japonesa)", "Pennsylvania": "Pensilvania (estado de EE. UU.)", "salicylic acid": "ácido salicílico", "Gloucester": "Gloucester (ciudad de Inglaterra)", "sensilla": "sensilios (pelos sensoriales de insectos)", "ampulla": "ampolla (bulbo pequeño en el cuerpo)", "stomatopods": "estomatópodos (camarones mantis)", "prosciutto": "jamón curado italiano", "eponymous": "epónimo (que da su nombre a algo)", "solenodon": "solenodonte (mamífero del Caribe)", "frankincense": "incienso (olíbano)", "chitinous": "quitinoso (hecho de quitina)", "Presbyterian": "presbiteriano", "Sierra Leone": "Sierra Leona (país de África)", "trichobothria": "tricobotrios (pelos sensoriales de arañas)", "Krio": "krio (idioma de Sierra Leona)", "lactobacillus": "lactobacilo", "Bildungsroman": "novela de formación", "Cappadocia": "Capadocia (región de Turquía)", "Addis Ababa": "Adís Abeba (capital de Etiopía)", "spes phthisica": "spes phthisica (esperanza exagerada de un enfermo de tuberculosis)", "vibrissae": "vibrisas (bigotes de animales)"};
 const WORDS = {1:build(ONE,1), 2:build(TWO,2), 3:build(THREE,3)};
 WORDS.all = [...WORDS[1],...WORDS[2],...WORDS[3]];
 
@@ -231,32 +249,74 @@ let voice=null;
 function pickVoice(){
   try{
     const vs = speechSynthesis.getVoices();
-    voice = vs.find(v=>/en-US/i.test(v.lang) && /Google|Samantha|Microsoft/i.test(v.name))
-         || vs.find(v=>/^en-US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
+    const en = vs.filter(v=>/^en[-_]US/i.test(v.lang));
+    const anyEn = vs.filter(v=>/^en/i.test(v.lang));
+    /* built-in (local) voices handle "slowly" reliably; the online Google voice often does not */
+    voice = en.find(v=>v.localService) || anyEn.find(v=>v.localService) || en[0] || anyEn[0] || null;
   }catch(e){}
 }
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-let lastUtt=null, speakTimer=null;
-function speak(text, rate){
-  if(!('speechSynthesis' in window)) return;
+let lastUtt=null, speakTimer=null, litEls=[];
+function lightOff(){ litEls.forEach(el=>el&&el.classList.remove('speaking')); litEls=[];
+  ['status','sStatus'].forEach(id=>{ const e=$(id); if(e) e.textContent=''; }); }
+/* parts: a string, or a list of {t:text, rate:speed, pause:ms of silence AFTER this part} */
+let seqId=0;
+function speak(parts, rate, el, note){
+  if(typeof parts==='string') parts=[{t:parts, rate:rate}];
+  const my = ++seqId;
+  lightOff();
+  if(el){ el.classList.add('speaking'); litEls.push(el); }
+  const st = $('tab-study').classList.contains('hidden') ? $('status') : $('sStatus');
+  if(st && note) st.textContent = note;
+  if(!('speechSynthesis' in window)){ if(st) st.textContent='This browser cannot read aloud. Try Google Chrome.'; return; }
   const ss = window.speechSynthesis;
   if(!voice) pickVoice();
   const busy = ss.speaking || ss.pending;
   if(busy) ss.cancel();
   clearTimeout(speakTimer);
-  /* Chrome drops a speak() that comes right after cancel(), so wait a moment */
-  speakTimer = setTimeout(()=>{
+  let useVoice = voice;
+  const finish = ()=>{ if(seqId===my) lightOff(); };
+  const playPart = (i, tries)=>{
+    if(seqId!==my) return;
+    if(i>=parts.length){ finish(); return; }
+    const part=parts[i];
     try{ ss.resume(); }catch(e){}
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang='en-US'; u.rate = rate||0.85; if(voice) u.voice=voice;
-    lastUtt = u;            /* keep a reference so Chrome doesn't drop it */
+    const u = new SpeechSynthesisUtterance(part.t);
+    u.lang='en-US'; u.rate = part.rate||0.9; if(useVoice){ try{ u.voice=useVoice; }catch(e){} }
+    let started=false, done=false;
+    const next = ()=>{ if(done) return; done=true; if(seqId!==my) return;
+      speakTimer = setTimeout(()=>playPart(i+1, 1), part.pause||0); };
+    const retry = ()=>{ if(done) return; done=true; useVoice=null; /* switch to the default voice */
+      setTimeout(()=>playPart(i, tries-1),150); };
+    u.onstart=()=>{ started=true; };
+    u.onend=next;
+    u.onerror=(e)=>{
+      if(e.error==='interrupted'||e.error==='canceled') return;
+      if(tries>0 && useVoice) retry();
+      else if(!done){ done=true; if(seqId===my){ lightOff(); if(st) st.textContent='🔇 No sound — check the volume and try again.'; } }
+    };
+    lastUtt = u;
     ss.speak(u);
-  }, busy ? 120 : 0);
+    /* if nothing started after 2.5 s, try once more with the default voice */
+    setTimeout(()=>{ if(seqId===my && !started && !done && tries>0 && useVoice){ ss.cancel(); retry(); } },2500);
+    /* if a part never reports that it ended, move on anyway */
+    setTimeout(()=>{ if(seqId===my && !done) next(); }, 15000);
+  };
+  speakTimer = setTimeout(()=>playPart(0, 1), busy ? 150 : 0);
 }
-function sayWord(w, slow){ speak(SAY_AS[w.main]||w.main, slow?0.55:0.85); }
-function spellOut(w){
+function sayWord(w, slow, el){
+  const t = SAY_AS[w.main]||w.main;
+  if(slow) speak(t, 0.4, el, '🐢 Saying it slowly…');
+  else speak(t, 0.9, el, '🔊 Listen…');
+}
+function spellOut(w, el){
   const parts=[...w.main].map(c=> c===' '?'space': c==='-'?'hyphen': c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase());
-  speak((SAY_AS[w.main]||w.main)+'. '+parts.join(', ')+'. '+(SAY_AS[w.main]||w.main), 0.75);
+  const say = SAY_AS[w.main]||w.main;
+  speak([
+    {t:say, rate:0.9, pause:0},                   /* the word */
+    {t:parts.join(', ')+'.', rate:0.7, pause:250}, /* the letters, then a pause */
+    {t:say, rate:0.9}                             /* the word again */
+  ], null, el, '🔤 Spelling it…');
 }
 
 /* ---------- helpers ---------- */
@@ -267,6 +327,7 @@ function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.flo
 function level(){ return document.querySelector('input[name=lv]:checked').value; }
 function pool(){ return WORDS[level()]; }
 function missed(){ return pool().filter(w=>prog[w.main]==='miss'); }
+function esLine(w){ let m=ES[w.main]; if(!m) return ''; m=m.replace(/\s*\(([^)]*)\)/g,' – $1'); return 'Spanish: ('+m+')'; }
 function label(w){ return w.forms.length>1 ? `${w.main} (or ${w.forms.slice(1).join(', ')})` : w.main; }
 
 /* ---------- level picker ---------- */
@@ -306,13 +367,14 @@ $('newRoundBtn').onclick=()=>{ resetSpell(); updateMiss(); };
 function showWord(){
   state='typing'; peeked=false;
   $('counter').textContent=`Word ${idx+1} of ${round.length}`;
+  $('esLine').textContent = esLine(round[idx]);
   $('bar').style.width = (idx/round.length*100)+'%';
   $('typeBox').value=''; $('typeBox').disabled=false; $('typeBox').placeholder='type the word here';
   $('fb').textContent=''; $('fb').className='feedback'; $('letters').innerHTML='';
   $('checkBtn').classList.remove('hidden'); $('checkBtn').textContent='Check ✔'; $('peekBtn').disabled=false;
   $('nextBtn').classList.add('hidden');
   $('typeBox').focus();
-  const w=round[idx]; setTimeout(()=>{ if(round[idx]===w && state==='typing') sayWord(w); },250);
+  const w=round[idx]; setTimeout(()=>{ if(round[idx]===w && state==='typing') sayWord(w,false,$('sayBtn')); },250);
 }
 function showLetters(target, typed){
   const t=[...target], y=[...typed.trim()];
@@ -337,7 +399,7 @@ function check(){
       if(w.forms.length>1) $('letters').innerHTML += `<div class="small">(also OK: ${w.forms.slice(1).join(', ')})</div>`;
       state='fix'; $('peekBtn').disabled=true; $('typeBox').value=''; $('typeBox').placeholder='now type it correctly once';
       $('checkBtn').textContent='Check my fix ✔'; $('typeBox').focus();
-      spellOut(w);
+      spellOut(w, $('sayBtn'));
     }
   } else if(state==='fix'){
     if(isRight(w,typed)){ $('fb').textContent='👍 Good fix. You will remember it.'; $('fb').className='feedback ok'; finishWord(); }
@@ -360,13 +422,13 @@ function next(){
   } else showWord();
 }
 $('checkBtn').onclick=check; $('nextBtn').onclick=next;
-$('sayBtn').onclick=()=>{ sayWord(round[idx]); $('typeBox').focus(); };
-$('slowBtn').onclick=()=>{ sayWord(round[idx],true); $('typeBox').focus(); };
+$('sayBtn').onclick=()=>{ sayWord(round[idx],false,$('sayBtn')); $('typeBox').focus(); };
+$('slowBtn').onclick=()=>{ sayWord(round[idx],true,$('slowBtn')); $('typeBox').focus(); };
 $('peekBtn').onclick=()=>{
   if(state!=='typing') return;
   peeked=true; const w=round[idx];
-  $('typeBox').placeholder=w.main; $('typeBox').value='';
-  setTimeout(()=>{ if(state==='typing') $('typeBox').placeholder='now type it from memory'; },1200);
+  $('typeBox').placeholder=w.main; $('typeBox').value=''; $('peekBtn').classList.add('speaking');
+  setTimeout(()=>{ $('peekBtn').classList.remove('speaking'); if(state==='typing') $('typeBox').placeholder='now type it from memory'; },1500);
   $('typeBox').focus();
 };
 $('typeBox').addEventListener('keydown',e=>{
@@ -379,18 +441,18 @@ function showCard(){
   if(!sDeck.length) return;
   const w=sDeck[sIdx];
   $('sCounter').textContent=`Card ${sIdx+1} of ${sDeck.length}`;
-  $('sWord').innerHTML = w.main + (w.forms.length>1?`<small>also OK: ${w.forms.slice(1).join(', ')}</small>`:'');
+  $('sWord').innerHTML = w.main + (w.forms.length>1?`<small>also OK: ${w.forms.slice(1).join(', ')}</small>`:'') + `<div class="es">${esLine(w)}</div>`;
 }
-$('sNext').onclick=()=>{ sIdx=(sIdx+1)%sDeck.length; showCard(); sayWord(sDeck[sIdx]); };
-$('sPrev').onclick=()=>{ sIdx=(sIdx-1+sDeck.length)%sDeck.length; showCard(); sayWord(sDeck[sIdx]); };
-$('sShuffle').onclick=()=>{ sDeck=shuffle(pool()); sIdx=0; showCard(); sayWord(sDeck[sIdx]); };
-$('sSay').onclick=()=>sayWord(sDeck[sIdx]);
-$('sSpell').onclick=()=>spellOut(sDeck[sIdx]);
+$('sNext').onclick=()=>{ sIdx=(sIdx+1)%sDeck.length; showCard(); sayWord(sDeck[sIdx],false,$('sSay')); };
+$('sPrev').onclick=()=>{ sIdx=(sIdx-1+sDeck.length)%sDeck.length; showCard(); sayWord(sDeck[sIdx],false,$('sSay')); };
+$('sShuffle').onclick=()=>{ sDeck=shuffle(pool()); sIdx=0; showCard(); sayWord(sDeck[sIdx],false,$('sSay')); };
+$('sSay').onclick=()=>sayWord(sDeck[sIdx],false,$('sSay'));
+$('sSpell').onclick=()=>spellOut(sDeck[sIdx],$('sSpell'));
 
 /* ---------- WORD LIST ---------- */
 function drawGrid(){
-  $('grid').innerHTML = pool().map((w,i)=>`<button class="w ${prog[w.main]||''}" data-i="${i}">${label(w)}</button>`).join('');
-  $('grid').querySelectorAll('.w').forEach(b=>b.onclick=()=>sayWord(pool()[+b.dataset.i]));
+  $('grid').innerHTML = pool().map((w,i)=>`<button class="w ${prog[w.main]||''}" data-i="${i}">${label(w)}<span class="esw">${esLine(w)}</span></button>`).join('');
+  $('grid').querySelectorAll('.w').forEach(b=>b.onclick=()=>sayWord(pool()[+b.dataset.i],false,b));
 }
 $('resetBtn').onclick=()=>{ if(confirm('Clear your progress on this computer?')){ prog={}; save(); drawGrid(); updateMiss(); } };
 
